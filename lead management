@@ -1,0 +1,124 @@
+import tkinter as tk
+import json
+
+FILE = "leads.json"
+leads = []
+
+# Load data
+def load_data():
+    global leads
+    try:
+        with open(FILE, "r") as f:
+            leads = json.load(f)
+    except:
+        leads = []
+    refresh_list()
+
+# Save data
+def save_data():
+    with open(FILE, "w") as f:
+        json.dump(leads, f)
+
+# Refresh list
+def refresh_list(data=None):
+    listbox.delete(0, tk.END)
+    display = data if data else leads
+    for lead in display:
+        listbox.insert(tk.END,
+            f"{lead['name']} | {lead['phone']} | {lead['status']}")
+
+# Add lead
+def add_lead():
+    lead = {
+        "name": name_entry.get(),
+        "phone": phone_entry.get(),
+        "email": email_entry.get(),
+        "status": status_entry.get()
+    }
+
+    if lead["name"] == "" or lead["phone"] == "":
+        status_label.config(text="⚠ Enter name & phone")
+        return
+
+    leads.append(lead)
+    save_data()
+    refresh_list()
+    clear_fields()
+    status_label.config(text="✅ Lead added")
+
+# Delete lead
+def delete_lead():
+    selected = listbox.curselection()
+    if selected:
+        leads.pop(selected[0])
+        save_data()
+        refresh_list()
+
+# Update status
+def update_status():
+    selected = listbox.curselection()
+    if selected:
+        leads[selected[0]]["status"] = status_entry.get()
+        save_data()
+        refresh_list()
+        status_label.config(text="✔ Status updated")
+
+# Search lead
+def search_lead():
+    keyword = search_entry.get().lower()
+    filtered = [l for l in leads if keyword in l["name"].lower()]
+    refresh_list(filtered)
+
+# Clear fields
+def clear_fields():
+    name_entry.delete(0, tk.END)
+    phone_entry.delete(0, tk.END)
+    email_entry.delete(0, tk.END)
+    status_entry.delete(0, tk.END)
+
+# GUI
+root = tk.Tk()
+root.title("Lead Management System")
+root.geometry("500x520")
+
+tk.Label(root, text="Lead Management System",
+         font=("Arial", 16, "bold")).pack(pady=10)
+
+frame = tk.Frame(root)
+frame.pack()
+
+tk.Label(frame, text="Name").grid(row=0, column=0)
+name_entry = tk.Entry(frame)
+name_entry.grid(row=0, column=1)
+
+tk.Label(frame, text="Phone").grid(row=1, column=0)
+phone_entry = tk.Entry(frame)
+phone_entry.grid(row=1, column=1)
+
+tk.Label(frame, text="Email").grid(row=2, column=0)
+email_entry = tk.Entry(frame)
+email_entry.grid(row=2, column=1)
+
+tk.Label(frame, text="Status").grid(row=3, column=0)
+status_entry = tk.Entry(frame)
+status_entry.grid(row=3, column=1)
+
+tk.Button(frame, text="Add Lead", command=add_lead).grid(row=4, column=0, pady=5)
+tk.Button(frame, text="Update Status", command=update_status).grid(row=4, column=1)
+
+search_entry = tk.Entry(root)
+search_entry.pack(pady=5)
+
+tk.Button(root, text="Search", command=search_lead).pack()
+
+listbox = tk.Listbox(root, width=60, height=12)
+listbox.pack(pady=10)
+
+tk.Button(root, text="Delete Lead", command=delete_lead).pack()
+
+status_label = tk.Label(root, text="", fg="green")
+status_label.pack()
+
+load_data()
+
+root.mainloop()
